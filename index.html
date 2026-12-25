@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Madrid</title>
+<style>
+body{font-family:Arial,sans-serif;background:#f2f2f2;margin:0;padding:10px;text-align:center}
+h1{color:#1a73e8}
+#mapa{max-width:1000px;margin:0 auto 10px auto;background:#fff;border-radius:15px;overflow:hidden;box-shadow:0 2px 10px rgba(0,0,0,.1)}
+#mapa img{width:100%;display:block;max-height:500px;object-fit:cover}
+#botones{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;max-width:1000px;margin:0 auto}
+.b{width:70px;height:50px;font-size:18px;font-weight:bold;border:2px solid #1a73e8;background:#fff;border-radius:10px;cursor:pointer}
+.b.trabajado{background:#1e8449;color:#fff;border-color:#1e8449}
+#letras{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;max-width:1000px;margin:15px auto}
+.letra{padding:12px 16px;border:2px solid #1a73e8;background:#fff;border-radius:10px;font-weight:bold;font-size:16px;cursor:pointer}
+.letra.trabajada{background:#1e8449;color:#fff;border-color:#1e8449}
+#formulario{background:#fff;max-width:400px;margin:20px auto;padding:20px;border-radius:15px;text-align:left;box-shadow:0 2px 10px rgba(0,0,0,.1)}
+#formulario input,#formulario select{width:100%;padding:10px;margin:8px 0 12px 0;box-sizing:border-box;font-size:16px}
+#formulario button{width:100%;padding:12px;background:#1a73e8;color:#fff;border:none;border-radius:10px;font-size:17px;font-weight:bold;cursor:pointer}
+.oculto{display:none}
+</style>
+</head>
+<body>
+<h1>Madrid - Territorios</h1>
+
+<!-- MAPA -->
+<div id="mapa">
+  <img src="mapa.png" onerror="this.style.display='none';document.getElementById('sin-mapa').style.display='block'">
+  <div id="sin-mapa" style="display:none;padding:20px;color:#777">🗺️ Aquí va tu mapa - guarda tu imagen como <b>mapa.jpg</b> dentro de la carpeta <b>static</b></div>
+</div>
+
+<div id="botones"></div>
+<div id="letras"></div>
+
+<div id="formulario" class="oculto">
+  <h2 id="titulo">Territorio</h2>
+  <label>Subsector</label>
+  <select id="letra"></select>
+  <label>Nombre</label>
+  <input id="nombre" placeholder="Tu nombre">
+  <label>Fecha</label>
+  <input id="fecha" type="date">
+
+  <label>Estado</label>
+  <select id="estado">
+    <option>Trabajado</option>
+    <option>No Trabajado</option>
+    <option>En Proceso</option>
+  </select>
+  <button onclick="guardar()">Guardar Censo</button>
+  <button onclick="cerrar()" style="background:#777;margin-top:8px">Cerrar</button>
+</div>
+
+<script>
+const LETRAS_POR_TERRITORIO = {
+  1: ["A","B","C"], 2: ["A","B","C","D"], 3: ["A","B","C","D","E","F"], 4: ["A","B","C","D","E","F"], 5: ["A","B","C","D","E"],
+  6: ["A","B","C","D","E"], 7: ["A","B","C","D","E"], 8: ["A","B","C"], 9: ["A","B","C","D","E"], 10: ["A","B","C"],
+  11: ["A","B","C","D","E","F"], 12: ["A","B","C"], 13: ["A","B","C","D","E","F"], 14: ["A","B","C","D"], 15: ["A","B","C","D","E","F","G"],
+  16: ["A","B","C","D"], 17: ["A","B","C","D"], 18: ["A","B","C","D","E","F","G","H","I","J"], 19: ["A","B","C"], 20: ["A","B","C","D","E"],
+  21: ["A","B","C"], 22: ["A","B","C"], 23: ["A","B","C"], 24: ["A","B","C","D","E","F","G","H","I","J"], 25: ["A","B","C","D"],
+  26: ["A","B","C","D"], 27: ["A","B","C","D","E"], 28: ["A","B","C","D"], 29: ["A","B","C","D","E","F"], 30: ["A","B","C"],
+  31: ["A","B","C"], 32: ["A","B","C"], 33: ["A","B","C","D","E","F"], 34: ["A","B","C","D"], 35: ["A","B","C","D","E"],
+  36: ["A","B","C","D"], 37: ["A","B","C","D","E","F"], 38: ["A","B","C","D"], 39: ["A","B","C","D","E","F","G"]
+};
+let actual = "";
+const cont = document.getElementById("botones");
+for(let t=1; t<=39; t++){
+  const b = document.createElement("button");
+  b.className = "b"; b.dataset.t = t; b.innerText = t;
+  b.onclick = () => {
+    actual = t;
+    const div = document.getElementById("letras");
+    div.innerHTML = "";
+    LETRAS_POR_TERRITORIO[t].forEach(l => {
+      const btn = document.createElement("button");
+      btn.className = "letra"; btn.dataset.sub = "T"+t+"-"+l; btn.innerText = t+"-"+l;
+      btn.onclick = () => abrirForm(t, l);
+      div.appendChild(btn);
+    });
+    marcarTrabajadas();
+    div.scrollIntoView({behavior:"smooth"});
+  };
+  cont.appendChild(b);
+}
+async function marcarTrabajadas(){
+  try{
+    const res = await fetch("/api/listar");
+    const lista = await res.json();
+    document.querySelectorAll(".letra").forEach(b => {
+      if (lista.includes(b.dataset.sub)) b.classList.add("trabajada");
+    });
+    for(let t in LETRAS_POR_TERRITORIO){
+      let todas = LETRAS_POR_TERRITORIO[t].every(l => lista.includes("T"+t+"-"+l));
+      if(todas) document.querySelector(`.b[data-t="${t}"]`)?.classList.add("trabajado");
+    }
+  }catch(e){}
+}
+function abrirForm(t, l){
+  actual = t;
+  document.getElementById("titulo").innerText = "Territorio " + t + " - " + t + "-" + l;
+  const select = document.getElementById("letra");
+  select.innerHTML = "";
+  LETRAS_POR_TERRITORIO[t].forEach(x => {
+    const opt = document.createElement("option");
+    opt.value = x; opt.text = t+"-"+x;
+    if(x === l) opt.selected = true;
+    select.appendChild(opt);
+  });
+  document.getElementById("fecha").value = new Date().toISOString().split("T")[0];
+  document.getElementById("formulario").classList.remove("oculto");
+  window.scrollTo(0, document.body.scrollHeight);
+}
+function cerrar(){ document.getElementById("formulario").classList.add("oculto"); }
+async function guardar(){
+  const datos = {
+    territorio: "T" + actual,
+    subsector: "T" + actual + "-" + document.getElementById("letra").value,
+    nombre: document.getElementById("nombre").value,
+    fecha: document.getElementById("fecha").value,
+    
+    estado: document.getElementById("estado").value
+  };
+  await fetch("/api/guardar", {method:"POST", body: JSON.stringify(datos)});
+  if(datos.estado === "Trabajado") marcarTrabajadas();
+
+  cerrar();
+}
+marcarTrabajadas();
+</script>
+</body>
+</html>
